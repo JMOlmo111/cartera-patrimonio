@@ -535,6 +535,22 @@
     if (borrar) borrar.addEventListener('click', () => { try { localStorage.removeItem(CLAVE_CHAT); } catch (e) {} pintar(); });
   }
 
+  /** Saldo de las cuentas de liquidez (efectivo disponible), visible en Mi patrimonio. */
+  function htmlEfectivo(c) {
+    const cuentas = c.posiciones.filter(p => p.categoria === 'LIQUIDEZ' && p.participaciones > 0);
+    const todas = c.posiciones.filter(p => p.categoria === 'LIQUIDEZ');
+    if (!todas.length) return '';
+    const total = cuentas.reduce((s, p) => s + (p.valor !== null ? p.valor : p.participaciones), 0);
+    const detalle = cuentas.length > 1
+      ? cuentas.map(p => `<div class="dato"><small>${esc(p.nombre)}</small><strong class="num">${fmtEur(p.valor !== null ? p.valor : p.participaciones)}</strong></div>`).join('')
+      : `<div class="dato"><small>Efectivo disponible${cuentas.length ? ' · ' + esc(cuentas[0].nombre) : ''}</small><strong class="num">${fmtEur(total)}</strong></div>`;
+    return `<div class="fila-datos" style="margin-top:12px">
+        ${cuentas.length > 1 ? `<div class="dato"><small>Efectivo disponible (total)</small><strong class="num">${fmtEur(total)}</strong></div>` : ''}
+        ${detalle}
+      </div>
+      <p class="suave" style="margin-top:6px;font-size:.78rem">Efectivo disponible según las operaciones que has registrado (ingresos, retiradas, compras e intereses). Compáralo de vez en cuando con el saldo de tu banco.</p>`;
+  }
+
   /* ================= PANTALLA 1 · MI PATRIMONIO ================= */
   function vistaPatrimonio(el, d) {
     const c = d.cartera;
@@ -555,7 +571,8 @@
           <div class="dato"><small>Rentabilidad anualizada</small><strong class="num ${clase(c.rentabilidad_anualizada)}">${c.rentabilidad_anualizada === null ? 'Aún no' : fmtPct(c.rentabilidad_anualizada, 2, true)}</strong></div>
           <div class="dato"><small>Dinero aportado (neto)</small><strong class="num">${fmtEur(c.invertido_neto)}</strong></div>
         </div>
-        ${c.rentabilidad_anualizada === null && c.aviso_anualizada ? `<p class="suave" style="margin-top:8px;font-size:.78rem">Rentabilidad anualizada: ${esc(c.aviso_anualizada)}</p>` : ''}`}
+        ${c.rentabilidad_anualizada === null && c.aviso_anualizada ? `<p class="suave" style="margin-top:8px;font-size:.78rem">Rentabilidad anualizada: ${esc(c.aviso_anualizada)}</p>` : ''}
+        ${htmlEfectivo(c)}`}
       </article>
 
       ${tarjetaDecision(d)}
@@ -1616,7 +1633,7 @@
           <button class="btn" type="button" id="btn-estado">Comprobar estado del sistema</button>
           <button class="btn peligro" type="button" id="btn-desconectar">Olvidar este dispositivo</button>
         </div>
-        <p class="suave">Versión de la app: 1.8.2 · Servidor: ${esc(estado.datos ? estado.datos.app.version : '—')}</p>
+        <p class="suave">Versión de la app: 1.8.3 · Servidor: ${esc(estado.datos ? estado.datos.app.version : '—')}</p>
       </form>`, cuerpo => {
       const f = $('#f-ajustes', cuerpo);
       const suma = () => {
